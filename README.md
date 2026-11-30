@@ -52,7 +52,7 @@ provider "google" {
 
 module "costfluent" {
   source  = "costfluent/cost-access/gcp"
-  version = "~> 0.5"
+  version = "~> 0.6"
 
   project_id                       = "my-billing-project"
   billing_dataset_id               = "billing_export"
@@ -87,7 +87,7 @@ provider "google" {
 
 module "costfluent" {
   source  = "costfluent/cost-access/gcp"
-  version = "~> 0.5"
+  version = "~> 0.6"
 
   project_id                       = "my-billing-project"
   billing_dataset_id               = "billing_export"
@@ -114,7 +114,7 @@ resource "costfluent_gcp_service_account" "this" {}
 
 module "costfluent" {
   source  = "costfluent/cost-access/gcp"
-  version = "~> 0.5"
+  version = "~> 0.6"
 
   project_id                       = "my-billing-project"
   billing_dataset_id               = "billing_export"
