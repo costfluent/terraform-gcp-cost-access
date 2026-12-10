@@ -51,3 +51,8 @@ output "recommender_organization_id" {
   description = "Organization whose projects' cost recommendations the Costfluent service account was granted read access to, or null."
   value       = one(distinct([for grant in google_organization_iam_member.recommender_viewer : grant.org_id]))
 }
+
+output "monitoring_grants" {
+  description = "Projects whose Cloud Monitoring metrics the Costfluent service account was granted read access to, each with the role granted."
+  value       = { for grant in google_project_iam_member.monitoring_viewer : grant.project => grant.role }
+}

@@ -8,6 +8,7 @@ module "costfluent" {
   recommender_project_ids          = var.recommender_project_ids
   carbon_dataset_id                = var.carbon_dataset_id
   cud_dataset_id                   = var.cud_dataset_id
+  monitoring_project_ids           = var.monitoring_project_ids
 }
 
 output "connection_json" {

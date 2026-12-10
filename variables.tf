@@ -93,3 +93,15 @@ variable "recommender_organization_id" {
     error_message = "Must be null or a numeric organization ID, such as 123456789012, not organizations/123456789012 or a domain."
   }
 }
+
+variable "monitoring_project_ids" {
+  description = "Projects whose Cloud Monitoring metrics Costfluent reads for the business metrics you bind, or scoping projects whose metrics scope covers the projects to read. Each is granted Monitoring Viewer for the Costfluent service account, which also reads the project's dashboards, alerting policies, uptime checks and notification channel settings. Empty grants nothing on a project for metrics."
+  type        = set(string)
+  default     = []
+  nullable    = false
+
+  validation {
+    condition     = alltrue([for id in var.monitoring_project_ids : can(regex("^[a-z][a-z0-9-]{4,28}[a-z0-9]$", id))])
+    error_message = "Each entry must be a valid GCP project ID."
+  }
+}
