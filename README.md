@@ -1,22 +1,26 @@
 # terraform-gcp-cost-access
 
 Grants [Costfluent](https://costfluent.com) read-only access to one GCP billing export and,
-optionally, to its Carbon Footprint and committed use discount metadata exports and to the cost
-recommendations of the projects, folders or organization you list.
+optionally, to its Carbon Footprint and committed use discount metadata exports, to the cost
+recommendations of the projects, folders or organization you list, and to the Cloud Monitoring
+metrics of the projects you list.
 
 Costfluent provisions a service account for your organization in its own project and runs the
 BigQuery queries there, at its own cost. This module grants that account **BigQuery Data Viewer**
 on your billing export dataset and, when you name them, on your Carbon Footprint and committed use
 discount metadata export datasets, and, on each project in `recommender_project_ids`, each folder in
 `recommender_folder_ids` and the organization in `recommender_organization_id`, the Recommender
-viewer roles for Compute, committed use discounts and Cloud SQL. No service account or key is
-created in your cloud, and no secret ever leaves it.
+viewer roles for Compute, committed use discounts and Cloud SQL. On each project in
+`monitoring_project_ids` it grants **Monitoring Viewer**, so Costfluent can read the Cloud Monitoring
+metrics you bind to a business metric. No service account or key is created in your cloud, and no
+secret ever leaves it.
 
 ## Requirements
 
 - Terraform >= 1.9 or OpenTofu >= 1.12, with the Google provider >= 8.0.0, < 9.0.0.
 - Permission to set IAM policy on the billing export dataset and, when you list any, on each
-  project, folder or organization the recommender inputs name.
+  project, folder or organization the recommender inputs name and each project in
+  `monitoring_project_ids`.
 - A **Detailed usage cost** BigQuery billing export, in a US or EU multi-region dataset. Standard
   export does not carry the per-resource cost fields Costfluent needs. A dedicated project for the
   export is recommended. Enable it under **Billing → Billing export → BigQuery export**; it takes a
@@ -37,7 +41,9 @@ created in your cloud, and no secret ever leaves it.
    account's spend-based committed use discounts, enable the committed use discount metadata export
    (Preview, under **Billing → Billing export**; it needs Billing Account Administrator) into a new
    dataset in the same project, since Google's export setup says not to use an existing one, and
-   name that dataset in `cud_dataset_id`.
+   name that dataset in `cud_dataset_id`. To have Costfluent read Cloud Monitoring metrics for
+   business metrics, list the projects the queries name in `monitoring_project_ids`, with the
+   Cloud Monitoring API (`monitoring.googleapis.com`) enabled on each.
 4. If your organization restricts sharing to allowed domains, allow the organization ID and
    customer ID Costfluent shows beside the email.
 5. Connect the billing account in Costfluent with the three values. One connection per billing
@@ -67,6 +73,9 @@ module "costfluent" {
 
   # Optional: read the committed use discount metadata export in this dataset of the same project.
   cud_dataset_id = "cud_metadata"
+
+  # Optional: read these projects' Cloud Monitoring metrics for business metrics.
+  monitoring_project_ids = ["my-app-prod"]
 }
 ```
 
@@ -152,6 +161,7 @@ the account again and this module grants it its roles again in the same apply.
 | `cud_dataset_id` | Dataset in `project_id` holding the committed use discount metadata export (Preview), a dataset of its own. Null grants nothing on it. | `string` | `null` |
 | `recommender_folder_ids` | Numeric folder IDs whose projects' cost recommendations Costfluent reads; each folder gets the three Recommender viewer roles. | `set(string)` | `[]` |
 | `recommender_organization_id` | Numeric organization ID whose projects' cost recommendations Costfluent reads; it gets the three Recommender viewer roles. Null grants nothing on it. | `string` | `null` |
+| `monitoring_project_ids` | Projects whose Cloud Monitoring metrics Costfluent reads for business metrics, or scoping projects whose metrics scope covers them. Each gets Monitoring Viewer. | `set(string)` | `[]` |
 
 ## Outputs
 
@@ -164,6 +174,7 @@ the account again and this module grants it its roles again in the same apply.
 | `recommender_project_ids` | no | Projects whose cost recommendations the Costfluent service account was granted read access to. |
 | `recommender_folder_ids` | no | Folders whose projects' cost recommendations it was granted read access to. |
 | `recommender_organization_id` | no | Organization whose projects' cost recommendations it was granted read access to, or null. |
+| `monitoring_grants` | no | Map of each project whose Cloud Monitoring metrics it was granted read access to, to the role granted. |
 
 The field names are Costfluent's contract. Do not rename them on the way in. None of them
 authenticates: access comes from the dataset grant.
@@ -188,6 +199,12 @@ authenticates: access comes from the dataset grant.
   recommendations and insights only, and change nothing. `roles/recommender.viewer` is not
   granted: it would also expose the project's IAM, firewall and security insights. A folder or
   organization grant is inherited by every project under it.
+- `roles/monitoring.viewer` on `monitoring_project_ids`, on each project in it and on none by
+  default, for the Cloud Monitoring metrics you bind to a business metric. A grant on a scoping
+  project covers the projects in its metrics scope. It is the narrowest predefined role that reads
+  time series, and it also reads the project's dashboards, alerting policies, uptime checks and
+  notification channel settings, which Costfluent never calls. It is never granted on a folder or
+  the organization.
 
 ## Upgrading to 0.5.0
 
@@ -222,6 +239,7 @@ with `terraform state rm 'module.<name>.google_bigquery_dataset_iam_member.carbo
 - Removing the module with `terraform destroy` revokes Costfluent's access completely. Removing a
   project from `recommender_project_ids`, a folder from `recommender_folder_ids` or the organization
   from `recommender_organization_id` revokes its three roles and leaves its other bindings alone.
+  Removing a project from `monitoring_project_ids` revokes its Monitoring Viewer role the same way.
 
 ## License
 

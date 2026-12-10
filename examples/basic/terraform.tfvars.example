@@ -5,3 +5,4 @@ costfluent_service_account_email = "cfp-aaaaaaaaaaaaaaaaaaaaaaaaaa@costfluent-pr
 recommender_project_ids          = ["my-app-project"]
 carbon_dataset_id                = "carbon_footprint"
 cud_dataset_id                   = "cud_metadata"
+monitoring_project_ids           = ["my-app-project"]

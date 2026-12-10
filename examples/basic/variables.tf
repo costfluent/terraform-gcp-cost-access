@@ -35,3 +35,9 @@ variable "cud_dataset_id" {
   type        = string
   default     = null
 }
+
+variable "monitoring_project_ids" {
+  description = "Projects whose Cloud Monitoring metrics Costfluent may read for business metrics. Empty grants none."
+  type        = set(string)
+  default     = []
+}
